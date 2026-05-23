@@ -1222,6 +1222,12 @@ impl Bindgen for FunctionBindgen<'_> {
             // when a list of lists or list of Uint8Arrays is sent.
             //
             Instruction::ListCanonLower { element, .. } => {
+                // Resolve type aliases (TypeDefKind::Type) to the terminal
+                // primitive before consulting the numeric-only emit helpers.
+                // `is_list_canonical` (via `js_array_ty`) already recurses
+                // through aliases when deciding eligibility; the emit path
+                // must do the same for consistency.
+                let element = resolve_type_alias(resolve, element);
                 let tmp = self.tmp();
                 let memory = self.memory.as_ref().unwrap();
                 let realloc = self.realloc.unwrap();
@@ -3586,6 +3592,26 @@ pub fn as_nullable<'a>(resolve: &'a Resolve, ty: &'a Type) -> Option<&'a Type> {
 
 pub fn maybe_null(resolve: &Resolve, ty: &Type) -> bool {
     as_nullable(resolve, ty).is_some()
+}
+
+/// Walk a [`Type`] through [`TypeDefKind::Type`] aliases, returning the terminal
+/// type. Non-alias [`Type::Id`] variants (records, variants, etc.) and bare
+/// primitives are returned unchanged.
+///
+/// Used at the [`Instruction::ListCanonLower`] emit site so the call to
+/// [`gen_dataview_set_and_check_fn_js_for_numeric_type`] sees the same terminal
+/// type that [`Self::is_list_canonical`] (via [`js_array_ty`]) resolved when
+/// admitting the bulk-write path. Without this, a WIT shape like
+/// `type my-id = u32; list<my-id>` is accepted by the predicate but panics in
+/// the emit helper because `Type::Id(_)` has no numeric-primitive arm.
+fn resolve_type_alias<'a>(resolve: &'a Resolve, ty: &'a Type) -> &'a Type {
+    match ty {
+        Type::Id(id) => match &resolve.types[*id].kind {
+            TypeDefKind::Type(inner) => resolve_type_alias(resolve, inner),
+            _ => ty,
+        },
+        _ => ty,
+    }
 }
 
 /// Retrieve the specialized JS array type that would contain a given element type,

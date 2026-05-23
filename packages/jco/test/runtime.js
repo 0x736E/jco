@@ -20,6 +20,7 @@ const CODEGEN_TRANSPILE_DEPS = {
     example_guest_import: ["example_guest_import/example_guest_import.js"],
     flavorful: ["flavorful/flavorful.js"],
     "list-adapter-fusion": ["list-adapter-fusion/list-adapter-fusion.js"],
+    "list-alias-numeric": ["list-alias-numeric/list-alias-numeric.js"],
     lists: ["lists/lists.js"],
     "many-arguments": ["many-arguments/many-arguments.js"],
     "multi-version": ["multi-version/multi-version.js"],
